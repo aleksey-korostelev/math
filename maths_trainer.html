@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Тренажёр сложения и вычитания — 20 вопросов</title>
+  <style>
+    :root{--bg:#f6f8fb;--card:#ffffff;--accent:#4f46e5;--muted:#6b7280}
+    body{font-family:Inter, Roboto, Arial, Helvetica, sans-serif;background:var(--bg);margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}
+    .card{background:var(--card);max-width:820px;width:100%;border-radius:12px;box-shadow:0 6px 20px rgba(15,23,42,0.08);padding:20px}
+    h1{margin:0 0 8px;font-size:20px}
+    p.lead{margin:0 0 16px;color:var(--muted)}
+    .controls{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px}
+    .control{display:flex;flex-direction:column;min-width:140px}
+    label{font-size:13px;color:var(--muted);margin-bottom:6px}
+    input[type=number], select{padding:8px 10px;border-radius:8px;border:1px solid #e6e9ef;font-size:15px}
+    input[type=checkbox]{transform:scale(1.1);margin-right:8px}
+    button{background:var(--accent);color:#fff;border:0;padding:10px 14px;border-radius:10px;font-weight:600;cursor:pointer}
+    button.ghost{background:transparent;color:var(--accent);border:1px solid #e6e9ef}
+    .row{display:flex;gap:12px;align-items:center}
+    .question-stage{display:flex;align-items:center;justify-content:space-between;padding:18px 14px;border-radius:10px;border:1px dashed #e9eefc;margin-bottom:12px}
+    .problem{font-size:42px;font-weight:700}
+    .timer{font-size:20px;color:var(--muted)}
+    .answer-row{display:flex;gap:10px;align-items:center}
+    input.answer{font-size:20px;padding:10px 12px;border-radius:8px;border:1px solid #e6e9ef;width:140px}
+    .results{margin-top:14px}
+    table{width:100%;border-collapse:collapse;margin-top:8px}
+    th,td{padding:8px;border-bottom:1px solid #f0f2f5;text-align:left}
+    th{font-size:13px;color:var(--muted);font-weight:600}
+    .correct{color:green;font-weight:700}
+    .wrong{color:#ef4444;font-weight:700}
+    .small{font-size:13px;color:var(--muted)}
+    footer{margin-top:12px;text-align:right}
+    @media(max-width:600px){.problem{font-size:32px}.controls{flex-direction:column} .row{flex-direction:column;align-items:stretch}}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Тренажёр: сложение и вычитание (20 вопросов)</h1>
+    <p class="lead">Задайте диапазон чисел и время на один ответ. Нажмите «Старт», чтобы начать урок.</p>
+
+    <div class="controls" aria-hidden="false">
+      <div class="control">
+        <label for="min">Минимум</label>
+        <input id="min" type="number" value="0" />
+      </div>
+      <div class="control">
+        <label for="max">Максимум</label>
+        <input id="max" type="number" value="20" />
+      </div>
+      <div class="control">
+        <label for="time">Время на вопрос (секунды)</label>
+        <input id="time" type="number" value="5" min="1" />
+      </div>
+      <div class="control">
+        <label for="operation">Операция</label>
+        <select id="operation">
+          <option value="both">Смешанные (+ и -)</option>
+          <option value="add">Только сложение (+)</option>
+          <option value="sub">Только вычитание (-)</option>
+        </select>
+      </div>
+      <div class="control">
+        <label>Настройки</label>
+        <div style="display:flex;align-items:center">
+          <input id="noNeg" type="checkbox" checked /> <label for="noNeg" style="margin:0;font-size:14px;color:var(--muted)">Не давать отрицательные ответы</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="row" style="margin-bottom:12px">
+      <button id="startBtn">Старт</button>
+      <button id="restartBtn" class="ghost" style="display:none">Заново</button>
+      <div class="small" style="margin-left:auto">Вопросов в уроке: <strong id="totalCount">20</strong></div>
+    </div>
+
+    <div id="trainer" style="display:none">
+      <div class="question-stage">
+        <div>
+          <div class="small">Вопрос <span id="qIndex">1</span> из <span id="qTotal">20</span></div>
+          <div class="problem" id="problem">—</div>
+        </div>
+        <div style="text-align:right">
+          <div class="timer" id="timer">00.0s</div>
+          <div class="small">Осталось времени</div>
+        </div>
+      </div>
+
+      <div class="answer-row">
+        <input id="answerInput" class="answer" type="number" inputmode="numeric" autocomplete="off" />
+        <button id="submitBtn">Ответить</button>
+        <div class="small" id="feedback" aria-live="polite"></div>
+      </div>
+
+      <div class="results" id="results" style="display:none">
+        <h3>Результаты</h3>
+        <div class="small">Правильно: <strong id="correctCount">0</strong>, Неправильно: <strong id="wrongCount">0</strong></div>
+        <table id="logTable" aria-live="polite">
+          <thead><tr><th>#</th><th>Пример</th><th>Ответ ребёнка</th><th>Правильный</th><th>Статус</th><th>Время (с)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div style="margin-top:10px">
+          <button id="exportBtn" class="ghost">Экспорт CSV</button>
+          <button id="retryBtn">Повторить урок</button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="small">Сделано специально для тренировки — можно менять диапазон и время.</footer>
+  </div>
+
+<script>
+(function(){
+  const TOTAL = 20;
+  let state = {
+    q: 0,
+    records: [],
+    timerId: null,
+    timeLeft: 0,
+    startedAt: null,
+  };
+
+  const el = id => document.getElementById(id);
+  const minEl = el('min'), maxEl = el('max'), timeEl = el('time'), opEl = el('operation'), noNegEl = el('noNeg');
+  const startBtn = el('startBtn'), restartBtn = el('restartBtn');
+  const trainer = el('trainer'), problemEl = el('problem'), qIndex = el('qIndex'), qTotal = el('qTotal');
+  const timerEl = el('timer'), answerInput = el('answerInput'), submitBtn = el('submitBtn'), feedback = el('feedback');
+  const resultsWrap = el('results'), logTableBody = document.querySelector('#logTable tbody');
+  const correctCountEl = el('correctCount'), wrongCountEl = el('wrongCount'), exportBtn = el('exportBtn'), retryBtn = el('retryBtn');
+  el('qTotal').textContent = TOTAL;
+
+  function randInt(a,b){ a = Math.ceil(a); b = Math.floor(b); return Math.floor(Math.random()*(b-a+1))+a }
+
+  function pickProblem(){
+    const min = Number(minEl.value);
+    const max = Number(maxEl.value);
+    const opMode = opEl.value; // 'both','add','sub'
+    let a = randInt(min,max);
+    let b = randInt(min,max);
+    let op;
+    if(opMode==='both') op = Math.random()<0.5?'+':'-';
+    else op = opMode==='add'?'+':'-';
+
+    if(op==='-' && noNegEl.checked){
+      // ensure a >= b
+      if(a < b){ const t=a; a=b; b=t; }
+    }
+    return {a,b,op};
+  }
+
+  function formatProblem(p){ return `${p.a} ${p.op} ${p.b}` }
+  function compute(p){ return p.op==='+'? p.a + p.b : p.a - p.b }
+
+  function startLesson(){
+    state.q = 0; state.records = []; state.startedAt = Date.now();
+    startBtn.style.display='none'; restartBtn.style.display='inline-block';
+    trainer.style.display='block'; resultsWrap.style.display='none';
+    nextQuestion();
+  }
+
+  function endLesson(){
+    trainer.style.display='block'; resultsWrap.style.display='block';
+    populateResults();
+    clearTimer();
+  }
+
+  function populateResults(){
+    logTableBody.innerHTML = '';
+    let correct=0, wrong=0;
+    state.records.forEach((r,i)=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${i+1}</td><td>${r.problem}</td><td>${r.given===''?'<i>нет</i>':r.given}</td><td>${r.correct}</td><td class='${r.ok? 'correct':'wrong'}'>${r.ok? '✓':'✗'}</td><td>${(r.time).toFixed(2)}</td>`;
+      logTableBody.appendChild(tr);
+      if(r.ok) correct++; else wrong++;
+    });
+    correctCountEl.textContent = correct; wrongCountEl.textContent = wrong;
+  }
+
+  function clearTimer(){ if(state.timerId) { clearInterval(state.timerId); state.timerId = null } }
+
+  function startTimer(seconds, onTick, onEnd){
+    clearTimer(); state.timeLeft = seconds; const start = Date.now();
+    timerEl.textContent = state.timeLeft.toFixed(1) + 's';
+    state.timerId = setInterval(()=>{
+      const elapsed = (Date.now()-start)/1000;
+      const left = seconds - elapsed;
+      state.timeLeft = Math.max(0,left);
+      timerEl.textContent = state.timeLeft.toFixed(1) + 's';
+      if(left <= 0){ clearTimer(); onEnd(); }
+      else onTick(left);
+    }, 100);
+  }
+
+  function nextQuestion(){
+    if(state.q >= TOTAL){ endLesson(); return; }
+    state.q++;
+    qIndex.textContent = state.q;
+    const p = pickProblem();
+    const correct = compute(p);
+    problemEl.textContent = formatProblem(p);
+    answerInput.value = '';
+    answerInput.focus();
+    feedback.textContent = '';
+    const timePer = Math.max(1, Number(timeEl.value) || 5);
+    const questionStart = Date.now();
+
+    startTimer(timePer, ()=>{}, ()=>{
+      // timeout
+      const elapsed = (Date.now()-questionStart)/1000;
+      recordAnswer('', false, correct, elapsed);
+      // show feedback briefly
+      feedback.innerHTML = `<span class="wrong">Время вышло. Правильно: ${correct}</span>`;
+      setTimeout(()=>{ if(state.q < TOTAL) nextQuestion(); else endLesson(); }, 700);
+    });
+
+    // attach a handler to submit
+    const submitHandler = ()=>{
+      const elapsed = (Date.now()-questionStart)/1000;
+      const givenRaw = answerInput.value.trim();
+      const given = givenRaw === '' ? '' : Number(givenRaw);
+      const ok = (given !== '' && Number(given) === correct);
+      recordAnswer(givenRaw, ok, correct, elapsed);
+      clearTimer();
+      feedback.innerHTML = ok ? `<span class="correct">Правильно ✓</span>` : `<span class="wrong">Неправильно ✗ Правильно: ${correct}</span>`;
+      submitBtn.removeEventListener('click', submitHandler);
+      // next question after short pause
+      setTimeout(()=>{ if(state.q < TOTAL) nextQuestion(); else endLesson(); }, 600);
+    };
+
+    submitBtn.onclick = submitHandler;
+
+    // also enter key submits
+    answerInput.onkeydown = function(e){ if(e.key === 'Enter'){ e.preventDefault(); submitHandler(); } };
+
+    // recordAnswer closure
+    function recordAnswer(givenRaw, ok, correctValue, elapsed){
+      state.records.push({problem: formatProblem(p), given: givenRaw, ok: ok, correct: correctValue, time: elapsed});
+    }
+  }
+
+  // export csv
+  function toCSV(){
+    const rows = [['#','Пример','Ответ ребёнка','Правильный','Статус','Время(с)']];
+    state.records.forEach((r,i)=> rows.push([i+1, r.problem, r.given===''? '': r.given, r.correct, r.ok? 'OK':'WRONG', r.time.toFixed(2)]));
+    return rows.map(r=> r.map(cell=> '"'+String(cell).replace(/"/g,'""')+'"').join(',')).join('\n');
+  }
+
+  // handlers
+  startBtn.addEventListener('click', ()=>{
+    // validate
+    const min = Number(minEl.value), max = Number(maxEl.value);
+    if(Number.isNaN(min) || Number.isNaN(max) || min > max){ alert('Проверьте диапазон чисел (минимум должен быть меньше или равен максимуму).'); return; }
+    startLesson();
+  });
+
+  restartBtn.addEventListener('click', ()=>{
+    // reset UI
+    startBtn.style.display='inline-block'; restartBtn.style.display='none'; trainer.style.display='none'; resultsWrap.style.display='none'; clearTimer();
+    state = {q:0, records:[], timerId:null, timeLeft:0, startedAt:null};
+  });
+
+  exportBtn.addEventListener('click', ()=>{
+    const csv = toCSV();
+    const blob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'math-training-results.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  });
+
+  retryBtn.addEventListener('click', ()=>{ // repeat lesson with same settings
+    state = {q:0, records:[], timerId:null, timeLeft:0, startedAt:null}; resultsWrap.style.display='none'; nextQuestion(); });
+
+})();
+</script>
+</body>
+</html>
